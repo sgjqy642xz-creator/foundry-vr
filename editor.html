@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Foundry VR</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: full-height editor. Toolbar on top, hierarchy left, viewport + console center, inspector right; stacks on phones. */
+:root{
+  --bg:#eef0f3; --panel:#ffffff; --panel2:#f4f6f8; --line:#d5dae1;
+  --fg:#1c2330; --muted:#657083; --accent:#0b7a75; --accent-fg:#ffffff; --danger:#b3261e;
+  --vp:#dfe4ea; --sel:#e0f2f0; --con:#f7f8fa;
+  --font:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12161c; --panel:#1a2029; --panel2:#151a22; --line:#2a323f;
+  --fg:#e4e9f0; --muted:#8c97a8; --accent:#3cc7bd; --accent-fg:#06201e; --danger:#ff8a80;
+  --vp:#0e1218; --sel:#17302f; --con:#10141a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161c; --panel:#1a2029; --panel2:#151a22; --line:#2a323f;
+  --fg:#e4e9f0; --muted:#8c97a8; --accent:#3cc7bd; --accent-fg:#06201e; --danger:#ff8a80;
+  --vp:#0e1218; --sel:#17302f; --con:#10141a; color-scheme:dark}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:13px;
+  padding-left:max(0px,env(safe-area-inset-left,0px));padding-right:max(0px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:6px 10px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:600}
+button.on{border-color:var(--accent);background:var(--sel)}
+button.danger{color:var(--danger)}
+button:disabled{opacity:.5;cursor:not-allowed}
+header{display:flex;align-items:center;gap:6px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:15px;margin:0 8px 0 0;letter-spacing:.02em;font-weight:700}
+header h1 span{color:var(--accent)}
+.grp{display:flex;gap:4px;align-items:center;padding-right:8px;margin-right:2px;border-right:1px solid var(--line)}
+.grp:last-of-type{border-right:0}
+.sp{flex:1}
+.status{font-family:var(--mono);font-size:11px;color:var(--muted)}
+main{flex:1;min-height:0;display:grid;grid-template-columns:210px minmax(0,1fr) 290px}
+aside{background:var(--panel);overflow:auto;min-height:0;min-width:0}
+#left{border-right:1px solid var(--line)}
+#right{border-left:1px solid var(--line)}
+aside h2{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0;padding:10px 12px 6px;font-weight:600}
+.add{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;padding:0 12px 10px}
+#list{list-style:none;margin:0;padding:0 6px 12px;display:flex;flex-direction:column;gap:2px}
+#list button{width:100%;text-align:left;border-color:transparent;background:transparent;display:flex;gap:8px;align-items:center;min-width:0}
+#list button[aria-current="true"]{background:var(--sel);border-color:var(--accent)}
+#list i{width:10px;height:10px;border-radius:2px;flex:none;border:1px solid var(--line)}
+#list b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#list small{margin-left:auto;color:var(--muted);font-family:var(--mono);font-size:10px}
+.plist{list-style:none;margin:0;padding:0 12px 14px;display:flex;flex-direction:column;gap:4px}
+.plist li{display:flex;gap:4px}
+.plist li button:first-child{flex:1;text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#center{display:flex;flex-direction:column;min-width:0;min-height:0}
+#vpwrap{position:relative;min-width:0;min-height:0;flex:1;background:var(--vp)}
+#vp{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud{position:absolute;left:10px;top:10px;right:10px;font-family:var(--mono);font-size:11px;color:var(--muted);pointer-events:none;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#con{height:104px;background:var(--con);border-top:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#con .bar{display:flex;align-items:center;gap:8px;padding:3px 10px;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+#con .bar button{padding:1px 8px;font-size:11px;text-transform:none;letter-spacing:0}
+#log{flex:1;overflow:auto;padding:0 10px 6px;font-family:var(--mono);font-size:11px;line-height:1.5}
+#log .err{color:var(--danger)} #log .ok{color:var(--accent)}
+.field{display:grid;grid-template-columns:72px 1fr;gap:6px;align-items:center;padding:3px 12px}
+.field label{color:var(--muted)}
+.xyz{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+input[type=number],input[type=text],select,textarea{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:4px 6px;width:100%;min-width:0;box-sizing:border-box}
+input[type=number]{font-family:var(--mono);font-size:12px}
+input[type=color]{width:100%;height:28px;padding:0;border:1px solid var(--line);border-radius:4px;background:var(--panel2)}
+input[type=checkbox]{width:auto;justify-self:start}
+textarea.code{font-family:var(--mono);font-size:11px;height:170px;resize:vertical;white-space:pre;tab-size:2}
+.sec{margin:8px 12px 2px;padding-top:8px;border-top:1px solid var(--line);font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.row{display:flex;gap:6px;padding:8px 12px;flex-wrap:wrap}
+.empty{padding:6px 12px;color:var(--muted);line-height:1.5}
+kbd{font-family:var(--mono);font-size:11px;background:var(--panel2);border:1px solid var(--line);border-radius:3px;padding:0 4px}
+dialog{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:16px;width:min(560px,calc(100vw - 32px))}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog textarea{height:260px;font-family:var(--mono);font-size:11px;resize:vertical}
+dialog h3{margin:0 0 4px} dialog p{margin:0 0 10px;color:var(--muted)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:6px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+.toast.on{opacity:1}
+@media (max-width:860px){
+  body{overflow:auto;height:auto}
+  main{grid-template-columns:1fr;grid-template-rows:auto auto auto;flex:none}
+  #center{height:70vh}
+  #left,#right{border:0;border-top:1px solid var(--line)}
+  header{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .grp{border-right:0}
+}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Foundry <span>VR</span></h1>
+  <div class="grp">
+    <button id="bPlay" class="primary">▶ Play</button>
+    <button id="bVR" disabled>Enter VR</button>
+  </div>
+  <div class="grp" role="group" aria-label="Transform tool">
+    <button id="mT" class="on" title="Move (W)">Move</button>
+    <button id="mR" title="Rotate (E)">Rotate</button>
+    <button id="mS" title="Scale (R)">Scale</button>
+    <button id="bSnap" title="Snap to grid">Snap</button>
+  </div>
+  <div class="grp">
+    <button id="bUndo" title="Undo (Ctrl+Z)">Undo</button>
+    <button id="bRedo" title="Redo (Ctrl+Shift+Z)">Redo</button>
+  </div>
+  <div class="grp">
+    <button id="bModel" title="Import a .glb model">Import .glb</button>
+    <input id="file" type="file" accept=".glb,.gltf" hidden>
+  </div>
+  <span class="sp"></span>
+  <button id="bSave">Save</button>
+  <button id="bLoad">Load</button>
+  <button id="bExport">JSON</button>
+  <span class="status" id="status">edit mode</span>
+</header>
+<main>
+  <aside id="left">
+    <h2>Add object</h2>
+    <div class="add" id="addGrid"></div>
+    <h2>Hierarchy</h2>
+    <ul id="list"></ul>
+    <h2>Prefabs</h2>
+    <ul id="prefabs" class="plist"></ul>
+  </aside>
+  <div id="center">
+    <div id="vpwrap">
+      <canvas id="vp" aria-label="3D scene viewport"></canvas>
+      <div class="hud"><span>drag empty space: orbit · right-drag / shift-drag: pan · wheel or pinch: zoom · <kbd>F</kbd> focus</span><span id="fps"></span></div>
+    </div>
+    <div id="con"><div class="bar"><span>Console</span><button id="bClear">Clear</button></div><div id="log" role="log"></div></div>
+  </div>
+  <aside id="right">
+    <h2>Inspector</h2>
+    <div id="insp"></div>
+  </aside>
+</main>
+
+<dialog id="dlg">
+  <h3>Scene JSON</h3>
+  <p>Copy this to keep your scene, or paste a scene and press Import. Imported .glb models are kept only while this tab is open.</p>
+  <textarea id="json" spellcheck="false"></textarea>
+  <div class="row" style="padding:10px 0 0">
+    <button id="bCopy">Copy</button>
+    <button id="bImport" class="primary">Import</button>
+    <span class="sp"></span>
+    <button id="bClose">Close</button>
+  </div>
+</dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  var libs=[
+    ["libs/three.min.js","https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"],
+    ["libs/TransformControls.js","https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TransformControls.js"],
+    ["libs/GLTFLoader.js","https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"],
+    ["libs/cannon.min.js","https://cdnjs.cloudflare.com/ajax/libs/cannon.js/0.6.2/cannon.min.js"],
+    ["app.js",null]
+  ];
+  function add(src,fallback,next){
+    var s=document.createElement("script");s.src=src;s.onload=next;
+    s.onerror=function(){
+      if(fallback){add(fallback,null,next)}
+      else{document.body.insertAdjacentHTML("afterbegin",'<p style="padding:16px;font-family:sans-serif">Could not load '+src+'. Connect to the internet once, or run get-libs.sh / get-libs.bat to save the libraries into the libs folder.</p>')}
+    };
+    document.head.appendChild(s);
+  }
+  var i=0;(function step(){if(i>=libs.length)return;var l=libs[i++];add(l[0],l[1],step)})();
+})();
+</script>
+</body>
+</html>
